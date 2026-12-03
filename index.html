@@ -1,0 +1,41 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Radd | ردّ</title>
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--ink:#16213a;--mut:#6b7691;--pri:#3b5bdb;--pri2:#eef2ff;--ok:#12b886;--bad:#e8590c;--line:#e6eaf3}
+*{box-sizing:border-box}body{margin:0;font-family:'Noto Sans Arabic',Tahoma,sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
+.app{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
+aside{background:#101a3a;color:#cfd7f2;padding:22px 14px}
+.logo{font-weight:800;color:#fff;font-size:20px;padding:6px 10px 22px}.logo span{color:#74c0fc}
+.nav a{display:flex;gap:10px;align-items:center;padding:11px 12px;border-radius:10px;color:#cfd7f2;text-decoration:none;margin-bottom:4px;cursor:pointer}
+.nav a.on{background:#2b3f8f;color:#fff}.badge{margin-right:auto;background:var(--bad);color:#fff;border-radius:20px;padding:0 8px;font-size:12px}
+.shop{margin-top:26px;background:#1a2756;border-radius:12px;padding:12px;font-size:13px}.shop b{color:#fff;display:block;font-size:14px}
+.shop button{margin-top:10px;background:transparent;border:1px solid #4a5bb0;color:#cfd7f2;border-radius:8px;padding:5px 10px;font-family:inherit;cursor:pointer}
+main{padding:26px 32px}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;gap:12px}
+h1{font-size:23px;margin:0}.sub{color:var(--mut);font-size:13px;margin-top:3px}
+.toggle{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);padding:9px 14px;border-radius:30px;cursor:pointer}
+.sw{width:44px;height:24px;background:#ced4da;border-radius:20px;position:relative;flex:none;cursor:pointer}.sw:after{content:"";position:absolute;top:3px;right:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.15s}
+.sw.on{background:var(--ok)}.sw.on:after{right:23px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 2px 8px rgba(20,30,70,.04);margin-bottom:16px}
+.stat .n{font-size:30px;font-weight:800;margin:4px 0}.stat .l{color:var(--mut);font-size:13px}
+h3{margin:0 0 14px;font-size:16px;display:flex;justify-content:space-between;align-items:center}
+.bars{display:flex;align-items:flex-end;gap:10px;height:150px}.bars div{flex:1;background:linear-gradient(#5c7cfa,#3b5bdb);border-radius:6px 6px 0 0;position:relative;min-height:2px}
+.bars small{position:absolute;bottom:-20px;width:100%;text-align:center;color:var(--mut);font-size:11px}
+.btn{background:var(--pri);color:#fff;border:0;border-radius:10px;padding:9px 16px;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.btn.g{background:var(--pri2);color:var(--pri)}.btn.s{padding:6px 12px;font-size:13px}.btn.ok{background:var(--ok)}.btn.d{background:#ffe3e3;color:#c92a2a}
+table{width:100%;border-collapse:collapse}th{color:var(--mut);font-weight:600;font-size:12.5px;text-align:right;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+.tag{background:var(--pri2);color:var(--pri);border-radius:6px;padding:2px 8px;font-size:12px;margin-left:4px;display:inline-block}
+.meta{color:var(--mut);font-size:12px}.q{font-weight:600}
+input,textarea,select{font-family:inherit;font-size:14px;border:1px solid var(--line);border-radius:10px;padding:9px 12px;width:100%;background:#fafbff}
+.inline{display:grid;grid-template-columns:2fr 3fr auto;gap:8px;background:#f8faff;border:1px dashed #b6c4ff;border-radius:12px;padding:12px;margin:6px 0}
+.empty{color:var(--mut);text-align:center;padding:28px}
+.login{max-width:380px;margin:12vh auto;background:#fff;border:1px solid var(--line);border-radius:18px;padding:30px;box-shadow:0 6px 24px rgba(20,30,70,.08)}
+.login h2{margin:0 0 4px}.login label{display:block;margin:14px 0 6px;font-size:13px;color:var(--mut)}.err{color:#c92a2a;font-size:13px;margin-top:10px;min-height:18px}
+.toast{position:fixed;bottom:20px;left:20px;background:#16213a;color:#fff;border-radius:10px;padding:10px 16px;font-size:14px;display:none}
+@media(max-width:800px){.app{grid-template-columns:1fr}aside{padding:10px}.nav{display:flex;overflow:auto}.shop{display:none}.grid4{grid-template-columns:1fr 1fr}main{padding:16px}.inline{grid-template-columns:1fr}}
+</style></head><body>
+<div id="root"></div><div class="toast" id="toast"></div>
+<script src="supabase.js"></script><script src="config.js"></script><script src="app.js"></script>
+</body></html>
