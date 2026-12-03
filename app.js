@@ -1,0 +1,92 @@
+const sb = supabase.createClient(window.RADD_CONFIG.url, window.RADD_CONFIG.key);
+const $ = s => document.querySelector(s), root = $('#root');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ar = n => Number(n).toLocaleString('ar-EG');
+const CH = {all:'الكل', messenger:'الرسائل', comments:'التعليقات'};
+let S = {page:'home', client:null, rules:[], un:[], logs:[], reports:[]};
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2500)}
+
+async function boot(){
+  const {data:{session}} = await sb.auth.getSession();
+  if(!session) return loginView();
+  const {data:cl,error} = await sb.from('clients').select('*').limit(1);
+  if(error||!cl||!cl.length){root.innerHTML=`<div class="login"><h2>Radd | ردّ</h2><p class="meta">هذا الحساب غير مربوط بأي نشاط تجاري بعد. تواصل معنا.</p><button class="btn g" onclick="logout()">خروج</button></div>`;return}
+  S.client = cl[0]; await load(); render();
+}
+function loginView(msg=''){
+  root.innerHTML=`<form class="login" id="lf"><h2>Radd | ردّ</h2><div class="meta">لوحة التحكم في رد البوت</div>
+  <label>البريد الإلكتروني</label><input type="email" id="em" required dir="ltr">
+  <label>كلمة المرور</label><input type="password" id="pw" required dir="ltr">
+  <div class="err" id="er">${esc(msg)}</div><button class="btn" style="width:100%;margin-top:6px">دخول</button></form>`;
+  $('#lf').onsubmit=async e=>{e.preventDefault();$('#er').textContent='';
+    const {error}=await sb.auth.signInWithPassword({email:$('#em').value.trim(),password:$('#pw').value});
+    if(error) $('#er').textContent='البريد أو كلمة المرور غير صحيحة'; else boot();}
+}
+window.logout=async()=>{await sb.auth.signOut();loginView()};
+async function load(){
+  const since=new Date(Date.now()-35*864e5).toISOString();
+  const [r,u,l,p]=await Promise.all([
+    sb.from('rules').select('*').order('updated_at',{ascending:false}),
+    sb.from('unanswered').select('*').eq('status','new').order('created_at',{ascending:false}),
+    sb.from('message_log').select('status,created_at').gte('created_at',since),
+    sb.from('reports').select('*').order('month',{ascending:false})]);
+  S.rules=r.data||[];S.un=u.data||[];S.logs=l.data||[];S.reports=p.data||[];
+}
+function stats(){
+  const now=Date.now(),wk=now-7*864e5,mo=new Date(new Date().getFullYear(),new Date().getMonth(),1).getTime();
+  const inM=S.logs.filter(x=>new Date(x.created_at)>=mo),inW=S.logs.filter(x=>new Date(x.created_at)>=wk);
+  const rep=inM.filter(x=>x.status==='REPLIED').length;
+  const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-i);
+    const e=new Date(d);e.setDate(e.getDate()+1);
+    days.push({d,n:S.logs.filter(x=>{const t=new Date(x.created_at);return t>=d&&t<e}).length})}
+  return {month:inM.length,week:inW.length,rep,rate:inM.length?Math.round(rep/inM.length*100):0,days};
+}
+function render(){
+  const p=S.page,nav=(k,i,t,b='')=>`<a class="${p===k?'on':''}" onclick="go('${k}')">${i} ${t}${b}</a>`;
+  root.innerHTML=`<div class="app"><aside><div class="logo">Radd <span>| ردّ</span></div><div class="nav">
+   ${nav('home','🏠','الرئيسية')}${nav('rules','💬','الردود')}${nav('un','❓','أسئلة بلا رد',S.un.length?`<span class="badge">${ar(S.un.length)}</span>`:'')}${nav('reports','📊','التقارير')}</div>
+   <div class="shop"><b>${esc(S.client.name)}</b>مرحباً بك<br><button onclick="logout()">خروج</button></div></aside>
+   <main>${({home,rules,un,reports})[p]()}</main></div>`;
+}
+window.go=p=>{S.page=p;render()};
+function hdr(t,s){const on=S.client.bot_enabled;return `<div class="top"><div><h1>${t}</h1><div class="sub">${s}</div></div>
+ <div class="toggle" onclick="toggleBot()"><div class="sw ${on?'on':''}"></div><b>${on?'البوت شغال':'البوت متوقف'}</b></div></div>`}
+window.toggleBot=async()=>{const v=!S.client.bot_enabled;const {error}=await sb.from('clients').update({bot_enabled:v}).eq('id',S.client.id);
+  if(error)return toast('تعذّر الحفظ');S.client.bot_enabled=v;render();toast(v?'تم تشغيل البوت':'تم إيقاف البوت')};
+function home(){const s=stats(),mx=Math.max(1,...s.days.map(d=>d.n));
+ const dn=d=>d.toLocaleDateString('ar-EG',{weekday:'short'});
+ return hdr('الرئيسية','ملخص نشاط البوت')+`<div class="grid4">
+ <div class="card stat"><div class="l">رسائل هذا الشهر</div><div class="n">${ar(s.month)}</div></div>
+ <div class="card stat"><div class="l">رسائل آخر ٧ أيام</div><div class="n">${ar(s.week)}</div></div>
+ <div class="card stat"><div class="l">نسبة الرد التلقائي</div><div class="n">${ar(s.rate)}٪</div></div>
+ <div class="card stat"><div class="l">أسئلة بلا رد</div><div class="n" style="color:var(--bad)">${ar(S.un.length)}</div></div></div>
+ <div class="card"><h3>الرسائل خلال آخر ٧ أيام</h3><div class="bars" style="margin-bottom:24px">${s.days.map(d=>`<div style="height:${Math.max(2,d.n/mx*100)}%" title="${d.n}"><small>${dn(d.d)}</small></div>`).join('')}</div></div>
+ <div class="card"><h3>الرد الاحتياطي</h3><div class="meta" style="margin-bottom:8px">يُرسل عندما لا يجد البوت رداً مناسباً</div>
+ <div style="display:flex;gap:8px"><input id="fb" value="${esc(S.client.fallback_reply)}"><button class="btn" onclick="saveFb()">حفظ</button></div></div>`}
+window.saveFb=async()=>{const v=$('#fb').value.trim();if(!v)return toast('اكتب نص الرد');
+ const {error}=await sb.from('clients').update({fallback_reply:v}).eq('id',S.client.id);if(error)return toast('تعذّر الحفظ');S.client.fallback_reply=v;toast('تم الحفظ')};
+function rules(){return hdr('الردود','الكلمات التي يفهمها البوت والرد على كل منها')+`<div class="card"><h3>ردودك (${ar(S.rules.length)}) <button class="btn s" onclick="editRule()">+ رد جديد</button></h3><div id="ed"></div>
+ ${S.rules.length?`<table><tr><th>الكلمات</th><th>الرد</th><th>القناة</th><th></th></tr>${S.rules.map(r=>`<tr><td>${r.keywords.map(k=>`<span class="tag">${esc(k)}</span>`).join('')}</td><td>${esc(r.reply)}</td><td class="meta">${CH[r.channel]}</td>
+ <td style="white-space:nowrap"><button class="btn g s" onclick="editRule('${r.id}')">تعديل</button> <button class="btn d s" onclick="delRule('${r.id}')">حذف</button></td></tr>`).join('')}</table>`:'<div class="empty">لا توجد ردود بعد. أضف أول رد.</div>'}</div>`}
+window.editRule=id=>{const r=S.rules.find(x=>x.id===id)||{keywords:[],reply:'',channel:'all'};
+ $('#ed').innerHTML=`<div class="inline" style="grid-template-columns:1fr;gap:10px"><div><div class="meta">الكلمات (افصل بينها بفاصلة)</div><input id="rk" value="${esc(r.keywords.join('، '))}"></div>
+ <div><div class="meta">الرد</div><textarea id="rr" rows="3">${esc(r.reply)}</textarea></div>
+ <div><div class="meta">القناة</div><select id="rc">${Object.entries(CH).map(([k,v])=>`<option value="${k}" ${r.channel===k?'selected':''}>${v}</option>`).join('')}</select></div>
+ <div><button class="btn ok s" onclick="saveRule('${id||''}')">حفظ</button> <button class="btn g s" onclick="$('#ed').innerHTML=''">إلغاء</button></div></div>`};
+const kw=s=>s.split(/[,،]/).map(x=>x.trim()).filter(Boolean);
+window.saveRule=async id=>{const k=kw($('#rk').value),rep=$('#rr').value.trim();if(!k.length||!rep)return toast('اكتب كلمة ورداً');
+ const row={keywords:k,reply:rep,channel:$('#rc').value,updated_at:new Date().toISOString()};
+ const q=id?sb.from('rules').update(row).eq('id',id):sb.from('rules').insert({...row,client_id:S.client.id});
+ const {error}=await q;if(error)return toast('تعذّر الحفظ');await load();render();toast('تم الحفظ')};
+window.delRule=async id=>{if(!confirm('حذف هذا الرد؟'))return;const {error}=await sb.from('rules').delete().eq('id',id);if(error)return toast('تعذّر الحذف');await load();render();toast('تم الحذف')};
+function un(){return hdr('أسئلة بلا رد','أسئلة عملائك التي لم يجد البوت لها رداً. أضف رداً وسيتعلمه البوت')+`<div class="card"><h3>جديدة (${ar(S.un.length)})</h3>
+ ${S.un.length?S.un.map(u=>`<div style="padding:12px 0;border-bottom:1px solid var(--line)"><div class="q">${esc(u.question)}</div><div class="meta">${CH[u.channel]||esc(u.channel||'')} · ${new Date(u.created_at).toLocaleDateString('ar-EG')}</div>
+ <div id="u${u.id}" style="margin-top:8px"><button class="btn s" onclick="ansForm('${u.id}')">أضف رداً</button> <button class="btn g s" onclick="ignoreU('${u.id}')">تجاهل</button></div></div>`).join(''):'<div class="empty">لا توجد أسئلة معلّقة 🎉</div>'}</div>`}
+window.ansForm=id=>{$('#u'+id).innerHTML=`<div class="inline" style="grid-template-columns:1fr"><input id="k${id}" placeholder="كلمات (افصل بفاصلة)"><textarea id="a${id}" rows="2" placeholder="الرد"></textarea>
+ <div><button class="btn ok s" onclick="ansU('${id}')">حفظ الرد</button></div></div>`};
+window.ansU=async id=>{const k=kw($('#k'+id).value),a=$('#a'+id).value.trim();if(!k.length||!a)return toast('اكتب كلمة ورداً');
+ const {error}=await sb.rpc('add_reply_from_unanswered',{p_unanswered_id:id,p_keywords:k,p_reply:a});if(error)return toast('تعذّر الحفظ');await load();render();toast('تمت إضافة الرد')};
+window.ignoreU=async id=>{const {error}=await sb.from('unanswered').update({status:'ignored'}).eq('id',id);if(error)return toast('تعذّر الحفظ');await load();render()};
+function reports(){return hdr('التقارير','تقرير شهري عن أداء البوت')+`<div class="card"><h3>التقارير</h3>${S.reports.length?`<table><tr><th>الشهر</th><th>الرسائل</th><th>رد تلقائي</th><th>بلا رد</th></tr>${S.reports.map(r=>{const t=r.stats||{};
+ return `<tr><td>${new Date(r.month).toLocaleDateString('ar-EG',{month:'long',year:'numeric'})}</td><td>${ar(t.total??0)}</td><td>${ar(t.replied??0)}</td><td>${ar(t.unanswered??0)}</td></tr>`}).join('')}</table>`:'<div class="empty">أول تقرير يظهر بنهاية الشهر</div>'}</div>`}
+boot();
