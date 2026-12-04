@@ -2,7 +2,11 @@ const sb = supabase.createClient(window.RADD_CONFIG.url, window.RADD_CONFIG.key)
 const $ = s => document.querySelector(s), root = $('#root');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ar = n => Number(n).toLocaleString('ar-EG');
-const CH = {all:'الكل', messenger:'الرسائل', comments:'التعليقات'};
+const CH = {all:'الكل', messenger:'ماسنجر', telegram:'تيليجرام', comments:'التعليقات'};
+const MST={REPLIED:'رد تلقائي',NO_MATCH:'بدون رد',HANDOFF:'تحويل للصيدلي'};
+window.tg=id=>{const e=document.getElementById('d'+id);if(e)e.style.display=e.style.display==='block'?'none':'block'};
+function msgs(){const fm=d=>new Date(d).toLocaleString('ar-EG',{dateStyle:'short',timeStyle:'short'});
+ return hdr('الرسائل','آخر ١٠٠ رسالة وصلت للبوت. اضغط على أي رسالة لعرض التفاصيل')+`<div class="card"><h3>الرسائل (${ar(S.msgs.length)})</h3>${S.msgs.length?S.msgs.map(m=>`<div class="row" style="padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer" onclick="tg('${m.id}')"><div class="q">${esc(m.text||'')}</div><div class="meta">${CH[m.channel]||esc(m.channel||'')} · ${esc(MST[m.status]||m.status||'')} · ${fm(m.created_at)}</div><div id="d${m.id}" style="display:none;margin-top:8px" class="card"><div class="meta">النص الكامل:</div><div style="white-space:pre-wrap;margin:6px 0">${esc(m.text||'')}</div><div class="meta">القناة: ${CH[m.channel]||esc(m.channel||'')}<br>الحالة: ${esc(MST[m.status]||m.status||'')}<br>الوقت: ${fm(m.created_at)}<br>مكالمات النموذج: ${ar(m.model_calls||0)}</div></div></div>`).join(''):'<div class="empty">لا توجد رسائل بعد</div>'}</div>`}
 let S = {page:'home', client:null, rules:[], un:[], logs:[], reports:[], monthly:[]};
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2500)}
 
@@ -25,14 +29,15 @@ function loginView(msg=''){
 window.logout=async()=>{await sb.auth.signOut();loginView()};
 async function load(){
   const since=new Date(Date.now()-35*864e5).toISOString();
-  const [r,u,l,p]=await Promise.all([
+  const [r,u,l,p,mg]=await Promise.all([
     sb.from('rules').select('*').order('updated_at',{ascending:false}),
     sb.from('unanswered').select('*').eq('status','new').order('created_at',{ascending:false}),
     sb.from('message_log').select('status,created_at').gte('created_at',since),
-    sb.from('reports').select('*').order('month',{ascending:false})]);
+    sb.from('reports').select('*').order('month',{ascending:false}),
+    sb.from('message_log').select('id,channel,text,status,created_at,model_calls').order('created_at',{ascending:false}).limit(100)]);
   let mo={data:[]};
   try{ mo=await sb.from('shop_monthly').select('*').order('month',{ascending:false}); }catch(e){ mo={data:[]}; }
-  S.rules=r.data||[];S.un=u.data||[];S.logs=l.data||[];S.reports=p.data||[];S.monthly=mo.data||[];
+  S.rules=r.data||[];S.un=u.data||[];S.logs=l.data||[];S.reports=p.data||[];S.msgs=mg.data||[];S.monthly=mo.data||[];
 }
 function stats(){
   const now=Date.now(),wk=now-7*864e5,mo=new Date(new Date().getFullYear(),new Date().getMonth(),1).getTime();
@@ -46,9 +51,9 @@ function stats(){
 function render(){
   const p=S.page,nav=(k,i,t,b='')=>`<a class="${p===k?'on':''}" onclick="go('${k}')">${i} ${t}${b}</a>`;
   root.innerHTML=`<div class="app"><aside><div class="logo">Radd <span>| ردّ</span></div><div class="nav">
-   ${nav('home','🏠','الرئيسية')}${nav('rules','💬','الردود')}${nav('un','❓','أسئلة بلا رد',S.un.length?`<span class="badge">${ar(S.un.length)}</span>`:'')}${nav('reports','📊','التقارير')}</div>
+   ${nav('home','🏠','الرئيسية')}${nav('rules','💬','الردود')}${nav('un','❓','أسئلة بلا رد',S.un.length?`<span class="badge">${ar(S.un.length)}</span>`:'')}${nav('msgs','📨','الرسائل')}${nav('reports','📊','التقارير')}</div>
    <div class="shop"><b>${esc(S.client.name)}</b>مرحباً بك<br><button onclick="logout()">خروج</button></div></aside>
-   <main>${({home,rules,un,reports})[p]()}</main></div>`;
+   <main>${({home,rules,un,msgs,reports})[p]()}</main></div>`;
 }
 window.go=p=>{S.page=p;render()};
 function hdr(t,s){const on=S.client.bot_enabled;return `<div class="top"><div><h1>${t}</h1><div class="sub">${s}</div></div>
@@ -90,7 +95,7 @@ const ansList=u=>{const o=(u.answers&&typeof u.answers==='object')?u.answers:{};
 const ansHtml=u=>{const o=(u.answers&&typeof u.answers==='object')?u.answers:{};const l=ansList(u);const em=o['الحالة']==='حالة طارئة'?'<div class="emg">⚠ حالة طارئة: تم تحويل العميل لرقم ١٢٣</div>':'';
  return em+(l.length?`<div class="ans">${l.map(([k,v])=>`<div><span>${esc(k)}</span><b>${esc(String(v))}</b></div>`).join('')}</div>`:'')};
 function un(){return hdr('أسئلة بلا رد','أسئلة عملائك التي لم يجد البوت لها رداً. أضف رداً وسيتعلمه البوت')+`<div class="card"><h3>جديدة (${ar(S.un.length)})</h3>
- ${S.un.length?S.un.map(u=>`<div style="padding:12px 0;border-bottom:1px solid var(--line)"><div class="q">${esc(u.question)}</div><div class="meta">${CH[u.channel]||esc(u.channel||'')} · ${new Date(u.created_at).toLocaleString('ar-EG',{dateStyle:'short',timeStyle:'short'})}</div>${ansHtml(u)}
+ ${S.un.length?S.un.map(u=>`<div style="padding:12px 0;border-bottom:1px solid var(--line)"><div class="row" style="cursor:pointer" onclick="tg('u${u.id}')"><div class="q">${esc(u.question)} <span class="meta">▾</span></div><div class="meta">${CH[u.channel]||esc(u.channel||'')} · ${new Date(u.created_at).toLocaleString('ar-EG',{dateStyle:'short',timeStyle:'short'})}</div></div><div id="du${u.id}" style="display:none;margin-top:8px" class="card"><div class="meta">السؤال الكامل:</div><div style="white-space:pre-wrap;margin:6px 0">${esc(u.question)}</div><div class="meta">القناة: ${CH[u.channel]||esc(u.channel||'')}<br>الوقت: ${new Date(u.created_at).toLocaleString('ar-EG')}<br>الحالة: جديد</div></div>${ansHtml(u)}
  <div id="u${u.id}" style="margin-top:8px"><button class="btn s" onclick="ansForm('${u.id}')">أضف رداً</button> <button class="btn g s" onclick="ignoreU('${u.id}')">تجاهل</button> <button class="btn g s" onclick="handoff('${u.id}')">ملخص للصيدلي</button></div>
  <div id="h${u.id}"></div></div>`).join(''):'<div class="empty">لا توجد أسئلة معلّقة 🎉</div>'}</div>`}
 window.ansForm=id=>{$('#u'+id).innerHTML=`<div class="inline" style="grid-template-columns:1fr"><input id="k${id}" placeholder="كلمات (افصل بفاصلة)"><textarea id="a${id}" rows="2" placeholder="الرد"></textarea>
