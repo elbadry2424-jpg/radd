@@ -85,8 +85,12 @@ window.saveRule=async id=>{const k=kw($('#rk').value),rep=$('#rr').value.trim();
  const q=id?sb.from('rules').update(row).eq('id',id):sb.from('rules').insert({...row,client_id:S.client.id});
  const {error}=await q;if(error)return toast('تعذّر الحفظ');await load();render();toast('تم الحفظ')};
 window.delRule=async id=>{if(!confirm('حذف هذا الرد؟'))return;const {error}=await sb.from('rules').delete().eq('id',id);if(error)return toast('تعذّر الحذف');await load();render();toast('تم الحذف')};
+const AORDER=['السؤال لمين','السن','من كام يوم','سخونية','أدوية تانية','حساسية'];
+const ansList=u=>{const o=(u.answers&&typeof u.answers==='object')?u.answers:{};return AORDER.filter(k=>o[k]!==undefined&&o[k]!=='').map(k=>[k,o[k]])};
+const ansHtml=u=>{const o=(u.answers&&typeof u.answers==='object')?u.answers:{};const l=ansList(u);const em=o['الحالة']==='حالة طارئة'?'<div class="emg">⚠ حالة طارئة: تم تحويل العميل لرقم ١٢٣</div>':'';
+ return em+(l.length?`<div class="ans">${l.map(([k,v])=>`<div><span>${esc(k)}</span><b>${esc(String(v))}</b></div>`).join('')}</div>`:'')};
 function un(){return hdr('أسئلة بلا رد','أسئلة عملائك التي لم يجد البوت لها رداً. أضف رداً وسيتعلمه البوت')+`<div class="card"><h3>جديدة (${ar(S.un.length)})</h3>
- ${S.un.length?S.un.map(u=>`<div style="padding:12px 0;border-bottom:1px solid var(--line)"><div class="q">${esc(u.question)}</div><div class="meta">${CH[u.channel]||esc(u.channel||'')} · ${new Date(u.created_at).toLocaleDateString('ar-EG')}</div>
+ ${S.un.length?S.un.map(u=>`<div style="padding:12px 0;border-bottom:1px solid var(--line)"><div class="q">${esc(u.question)}</div><div class="meta">${CH[u.channel]||esc(u.channel||'')} · ${new Date(u.created_at).toLocaleString('ar-EG',{dateStyle:'short',timeStyle:'short'})}</div>${ansHtml(u)}
  <div id="u${u.id}" style="margin-top:8px"><button class="btn s" onclick="ansForm('${u.id}')">أضف رداً</button> <button class="btn g s" onclick="ignoreU('${u.id}')">تجاهل</button> <button class="btn g s" onclick="handoff('${u.id}')">ملخص للصيدلي</button></div>
  <div id="h${u.id}"></div></div>`).join(''):'<div class="empty">لا توجد أسئلة معلّقة 🎉</div>'}</div>`}
 window.ansForm=id=>{$('#u'+id).innerHTML=`<div class="inline" style="grid-template-columns:1fr"><input id="k${id}" placeholder="كلمات (افصل بفاصلة)"><textarea id="a${id}" rows="2" placeholder="الرد"></textarea>
@@ -94,7 +98,7 @@ window.ansForm=id=>{$('#u'+id).innerHTML=`<div class="inline" style="grid-templa
 window.ansU=async id=>{const k=kw($('#k'+id).value),a=$('#a'+id).value.trim();if(!k.length||!a)return toast('اكتب كلمة ورداً');
  const {error}=await sb.rpc('add_reply_from_unanswered',{p_unanswered_id:id,p_keywords:k,p_reply:a});if(error)return toast('تعذّر الحفظ');await load();render();toast('تمت إضافة الرد')};
 window.handoff=id=>{const u=S.un.find(x=>x.id===id);if(!u)return;
- const a=u.answers&&typeof u.answers==='object'?Object.entries(u.answers):[];
+ const a=ansList(u);
  const txt=['ملخص للصيدلي','السؤال: '+u.question,'القناة: '+(CH[u.channel]||u.channel||''),'التاريخ: '+new Date(u.created_at).toLocaleString('ar-EG')]
    .concat(a.map(([k,v])=>k+': '+v)).join('\n');
  $('#h'+id).innerHTML=`<div class="card" style="margin:10px 0 0;background:#f8faff"><h3 style="font-size:14px">ملخص للصيدلي</h3>
