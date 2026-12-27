@@ -19,10 +19,14 @@ function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';se
 const demoBoot=()=>{DEMO_ON=true;
   S={page:'home',client:window.RADD_DEMO.client,rules:window.RADD_DEMO.rules,un:window.RADD_DEMO.un,msgs:window.RADD_DEMO.msgs,logs:window.RADD_DEMO.logs,reports:window.RADD_DEMO.reports,monthly:window.RADD_DEMO.monthly};
   render()};
+const withTimeout=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(null),ms))]);
+const hasStoredSession=()=>{try{for(let i=0;i<localStorage.length;i++){if(/^sb-.*-auth-token/.test(localStorage.key(i)))return true}}catch(e){}return false};
 async function boot(){
   const path=location.pathname.replace(/\/+$/,'');
   if(path==='/demo') return demoBoot();
-  const {data:{session}} = await sb.auth.getSession();
+  if(!hasStoredSession() && DEMO && path!=='/login') return demoBoot();
+  let session=null;
+  try{ const r=await withTimeout(sb.auth.getSession(),6000); session=r&&r.data?r.data.session:null; }catch(e){ session=null; }
   if(!session){ if(DEMO && path!=='/login') return demoBoot(); return loginView(); }
   const {data:cl,error} = await sb.from('clients').select('*').limit(1);
   if(error||!cl||!cl.length){root.innerHTML=`<div class="login"><h2>Radd | ردّ</h2><p class="meta">هذا الحساب غير مربوط بأي نشاط تجاري بعد. تواصل معنا.</p><button class="btn g" onclick="logout()">خروج</button></div>`;return}
