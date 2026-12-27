@@ -1,5 +1,6 @@
 <!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Radd | ردّ</title>
+<title>Radd | ردّ — عرض تجريبي</title>
+<meta name="description" content="Radd | ردّ — بوت ردود عربي للصيدليات: لوحة تحكم الصيدلي وردود البوت على واتساب وتليجرام وماسنجر. نسخة تجريبية ببيانات وهمية.">
 <style>
 :root{--bg:#f4f6fb;--card:#fff;--ink:#16213a;--mut:#6b7691;--pri:#3b5bdb;--pri2:#eef2ff;--ok:#12b886;--bad:#e8590c;--line:#e6eaf3}
 *{box-sizing:border-box}body{margin:0;font-family:'Noto Sans Arabic',Tahoma,sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
@@ -35,8 +36,17 @@ input,textarea,select{font-family:inherit;font-size:14px;border:1px solid var(--
 .login{max-width:380px;margin:12vh auto;background:#fff;border:1px solid var(--line);border-radius:18px;padding:30px;box-shadow:0 6px 24px rgba(20,30,70,.08)}
 .login h2{margin:0 0 4px}.login label{display:block;margin:14px 0 6px;font-size:13px;color:var(--mut)}.err{color:#c92a2a;font-size:13px;margin-top:10px;min-height:18px}
 .toast{position:fixed;bottom:20px;left:20px;background:#16213a;color:#fff;border-radius:10px;padding:10px 16px;font-size:14px;display:none}
+.demobar{background:#10203f;color:#dbe4ff;border-radius:14px;padding:12px 16px;margin-bottom:18px;font-size:13px;line-height:1.8}
+.demobar b{color:#fff}.demobar a{color:#9ec1ff;font-weight:700;margin-right:10px;text-decoration:none;border-bottom:1px solid #9ec1ff}
+.chat{display:flex;flex-direction:column;gap:10px;max-width:540px}
+.bub{max-width:88%;padding:9px 12px;border-radius:14px;font-size:14px;line-height:1.7}
+.bub i{display:block;font-style:normal;font-size:11px;opacity:.75;margin-bottom:3px}
+.bub span{display:block;font-size:10.5px;opacity:.7;margin-top:4px}
+.bub.user{background:#eef2ff;color:var(--ink);align-self:flex-start;border-bottom-right-radius:4px}
+.bub.bot{background:#0f7b5a;color:#fff;align-self:flex-end;border-bottom-left-radius:4px}
+.shoplink{display:inline-block;margin-top:10px;color:#cfd7f2;border:1px solid #4a5bb0;border-radius:8px;padding:5px 10px;text-decoration:none;font-size:12px}
 @media(max-width:800px){.app{grid-template-columns:1fr}aside{padding:10px}.nav{display:flex;overflow:auto}.shop{display:none}.grid4{grid-template-columns:1fr 1fr}main{padding:16px}.inline{grid-template-columns:1fr}}
 </style></head><body>
 <div id="root"></div><div class="toast" id="toast"></div>
-<script src="supabase.js"></script><script src="config.js"></script><script src="app.js"></script>
+<script src="supabase.js"></script><script src="config.js"></script><script src="demo.js"></script><script src="app.js"></script>
 </body></html>
