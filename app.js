@@ -16,7 +16,7 @@ function msgs(){const fm=d=>new Date(d).toLocaleString('ar-EG',{dateStyle:'short
 let S = {page:'home', client:null, rules:[], un:[], logs:[], reports:[], monthly:[]};
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2500)}
 
-const demoBoot=()=>{DEMO_ON=true;
+const demoBoot=()=>{DEMO_ON=true;document.title='Radd | ردّ — عرض تجريبي';
   S={page:'home',client:window.RADD_DEMO.client,rules:window.RADD_DEMO.rules,un:window.RADD_DEMO.un,msgs:window.RADD_DEMO.msgs,logs:window.RADD_DEMO.logs,reports:window.RADD_DEMO.reports,monthly:window.RADD_DEMO.monthly};
   render()};
 const withTimeout=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(null),ms))]);
@@ -28,11 +28,13 @@ async function boot(){
   let session=null;
   try{ const r=await withTimeout(sb.auth.getSession(),6000); session=r&&r.data?r.data.session:null; }catch(e){ session=null; }
   if(!session){ if(DEMO && path!=='/login') return demoBoot(); return loginView(); }
+  document.title='Radd | ردّ';
   const {data:cl,error} = await sb.from('clients').select('*').limit(1);
   if(error||!cl||!cl.length){root.innerHTML=`<div class="login"><h2>Radd | ردّ</h2><p class="meta">هذا الحساب غير مربوط بأي نشاط تجاري بعد. تواصل معنا.</p><button class="btn g" onclick="logout()">خروج</button></div>`;return}
   S.client = cl[0]; await load(); render();
 }
 function loginView(msg=''){
+  document.title='Radd | ردّ — دخول الصيدلي';
   root.innerHTML=`<form class="login" id="lf"><h2>Radd | ردّ</h2><div class="meta">لوحة التحكم في رد البوت</div>
   <label>البريد الإلكتروني</label><input type="email" id="em" required dir="ltr">
   <label>كلمة المرور</label><input type="password" id="pw" required dir="ltr">
